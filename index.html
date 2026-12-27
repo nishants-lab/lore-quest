@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lore Quest</title>
+  <meta name="description" content="A trivia quest for superfans of Keeper of the Lost Cities, Percy Jackson and the Olympians, and The Heroes of Olympus.">
+  <meta name="theme-color" content="#4b1f8c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Lore Quest">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    /* apply the saved theme before first paint, so there is no flash */
+    try { var s = JSON.parse(localStorage.getItem("lq.settings") || "{}"); document.documentElement.dataset.theme = s.theme || "amethyst"; } catch (e) {}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="bg" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span></div>
+
+  <header class="topbar" id="topbar">
+    <button class="brand" id="brandBtn" type="button" aria-label="Lore Quest home">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-logo"/></svg>
+      <span>Lore Quest</span>
+    </button>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="statsBtn" type="button" aria-label="Trophies and stats"><svg aria-hidden="true"><use href="#i-trophy"/></svg></button>
+      <button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings"><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- HOME / SETUP -->
+    <section class="screen" id="screen-home" aria-labelledby="homeTitle">
+      <div class="hero">
+        <p class="hello" id="hello">Welcome, adventurer!</p>
+        <h1 id="homeTitle">How well do you <em>really</em> know your books?</h1>
+        <div class="quick-stats" id="quickStats"></div>
+      </div>
+
+      <div class="card setup">
+        <fieldset class="group">
+          <legend>Pick your worlds</legend>
+          <div class="series-grid" id="seriesPick"></div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Question types</legend>
+          <div class="chips" id="typePick"></div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Difficulty</legend>
+          <div class="seg" id="modePick" role="group" aria-label="Difficulty mode"></div>
+          <p class="hint" id="modeHint"></p>
+          <div class="chips levels" id="levelPick" role="group" aria-label="Level"></div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>How many questions?</legend>
+          <div class="seg" id="lengthPick" role="group" aria-label="Number of questions"></div>
+        </fieldset>
+
+        <p class="pool-note" id="poolNote" aria-live="polite"></p>
+        <button class="btn primary big" id="startBtn" type="button">
+          <span>Start the quest</span><svg aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- QUIZ -->
+    <section class="screen" id="screen-quiz" hidden aria-label="Quiz">
+      <div class="hud">
+        <button class="icon-btn ghost" id="quitBtn" type="button" aria-label="End quiz"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+        <div class="hud-mid">
+          <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+          <div class="hud-row">
+            <span id="qCounter" class="muted"></span>
+            <span class="level-badge" id="levelBadge"></span>
+          </div>
+        </div>
+        <div class="hud-score">
+          <span class="streak" id="streak" title="First-try streak"><svg aria-hidden="true"><use href="#i-flame"/></svg><b id="streakNum">0</b></span>
+          <span class="score" id="score">0</span>
+        </div>
+      </div>
+
+      <article class="card qcard" id="qcard">
+        <div class="qmeta">
+          <span class="tag" id="qSeries"></span>
+          <span class="tag soft" id="qType"></span>
+          <span class="timer" id="timer" hidden><svg aria-hidden="true"><use href="#i-clock"/></svg><b id="timerNum"></b></span>
+        </div>
+        <ol class="clues" id="qClues" hidden></ol>
+        <blockquote class="quote" id="qQuote" hidden></blockquote>
+        <h2 class="question" id="qText" tabindex="-1"></h2>
+        <div class="options" id="qOptions" role="group" aria-label="Answer options"></div>
+        <form class="typed" id="qTyped" hidden autocomplete="off">
+          <label class="sr" for="typedInput">Your answer</label>
+          <input id="typedInput" type="text" inputmode="text" autocapitalize="words" spellcheck="false" placeholder="Type your answer">
+          <div class="typed-actions">
+            <button class="btn primary" type="submit">Check</button>
+            <button class="btn ghost" type="button" id="revealBtn">Show answer</button>
+          </div>
+        </form>
+        <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+        <div class="fact" id="fact" hidden>
+          <div class="fact-head"><svg aria-hidden="true"><use href="#i-spark"/></svg><span>Did you know?</span></div>
+          <p id="factText"></p>
+        </div>
+        <div class="after" id="after" hidden>
+          <span class="from muted" id="qFrom"></span>
+          <button class="link-btn" id="flagBtn" type="button"><svg aria-hidden="true"><use href="#i-flag"/></svg>Something wrong?</button>
+        </div>
+      </article>
+
+      <div class="next-wrap" id="nextWrap" hidden>
+        <button class="btn primary big" id="nextBtn" type="button"><span id="nextLabel">Next question</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="screen" id="screen-results" hidden aria-labelledby="resTitle">
+      <div class="card results">
+        <div class="medal" id="medal" aria-hidden="true"></div>
+        <h1 id="resTitle"></h1>
+        <p class="muted" id="resSub"></p>
+        <div class="stat-grid" id="resStats"></div>
+        <div id="resSeries"></div>
+        <div id="resBadges"></div>
+        <div class="row-btns">
+          <button class="btn primary" id="againBtn" type="button">Play again</button>
+          <button class="btn" id="reviewBtn" type="button">Review answers</button>
+          <button class="btn ghost" id="homeBtn" type="button">Home</button>
+        </div>
+      </div>
+      <div class="review" id="review" hidden></div>
+    </section>
+
+    <!-- STATS -->
+    <section class="screen" id="screen-stats" hidden aria-labelledby="statsTitle">
+      <div class="card">
+        <div class="screen-head">
+          <button class="icon-btn ghost" data-back type="button" aria-label="Back"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+          <h1 id="statsTitle">Trophies</h1>
+        </div>
+        <div class="stat-grid" id="lifeStats"></div>
+        <h2 class="sub">By series</h2>
+        <div id="lifeSeries"></div>
+        <h2 class="sub">Badges <span class="muted" id="badgeCount"></span></h2>
+        <div class="badges" id="badgeGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SETTINGS -->
+  <dialog class="sheet" id="settings" aria-labelledby="setTitle">
+    <form method="dialog" class="sheet-inner" id="settingsForm">
+      <div class="sheet-head">
+        <h2 id="setTitle">Settings</h2>
+        <button class="icon-btn ghost" value="close" aria-label="Close settings"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+
+      <section class="set-sec">
+        <h3>You</h3>
+        <label class="field"><span>Your name</span><input id="setName" type="text" maxlength="24" placeholder="Adventurer"></label>
+      </section>
+
+      <section class="set-sec">
+        <h3>Look</h3>
+        <div class="themes" id="themePick" role="group" aria-label="Theme"></div>
+        <div class="custom" id="customBox" hidden>
+          <label class="field inline"><span>Main color</span><input id="setAccent" type="color" value="#8b3dff"></label>
+          <label class="field inline"><span>Background</span><input id="setBg" type="color" value="#4b1f8c"></label>
+          <label class="toggle"><input id="setDarkCards" type="checkbox"><span>Dark cards</span></label>
+        </div>
+        <label class="field"><span>Text size <b id="sizeOut"></b></span><input id="setSize" type="range" min="90" max="135" step="5"></label>
+        <label class="field"><span>Font</span>
+          <select id="setFont">
+            <option value="rounded">Rounded</option>
+            <option value="book">Storybook</option>
+            <option value="clean">Clean</option>
+            <option value="easy">Easy to read</option>
+          </select>
+        </label>
+        <label class="toggle"><input id="setCB" type="checkbox"><span>Color-blind friendly right/wrong colors</span></label>
+        <label class="toggle"><input id="setMotion" type="checkbox"><span>Less motion</span></label>
+      </section>
+
+      <section class="set-sec">
+        <h3>Gameplay</h3>
+        <label class="toggle"><input id="setFacts" type="checkbox"><span>Fun facts after answers</span></label>
+        <label class="toggle"><input id="setSecond" type="checkbox"><span>Second try after a wrong answer</span></label>
+        <label class="toggle"><input id="setLevelDown" type="checkbox"><span>Drop a level after 2 misses in a row</span></label>
+        <label class="toggle"><input id="setAuto" type="checkbox"><span>Skip the Next button when there is no fun fact</span></label>
+        <label class="field"><span>Timer per question</span>
+          <select id="setTimer">
+            <option value="0">Off</option>
+            <option value="45">45 seconds</option>
+            <option value="30">30 seconds</option>
+            <option value="20">20 seconds</option>
+            <option value="15">15 seconds</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="set-sec">
+        <h3>Sound and effects</h3>
+        <label class="toggle"><input id="setSound" type="checkbox"><span>Sounds</span></label>
+        <label class="toggle"><input id="setConfetti" type="checkbox"><span>Confetti</span></label>
+        <label class="toggle"><input id="setHaptics" type="checkbox"><span>Vibration (on phones that support it)</span></label>
+      </section>
+
+      <section class="set-sec">
+        <h3>Your data</h3>
+        <p class="muted small">Everything stays on this device.</p>
+        <div class="flag-list" id="flagList"></div>
+        <div class="row-btns left">
+          <button class="btn small" type="button" id="resetSeen">Show already-seen questions again</button>
+          <button class="btn small danger" type="button" id="resetAll">Reset everything</button>
+        </div>
+        <p class="muted small" id="bankInfo"></p>
+        <p class="muted small">Lore Quest is an unofficial fan-made quiz. It is not affiliated with the authors or publishers of these books.</p>
+      </section>
+    </form>
+  </dialog>
+
+  <!-- FLAG DIALOG -->
+  <dialog class="sheet small-sheet" id="flagDlg" aria-labelledby="flagTitle">
+    <form method="dialog" class="sheet-inner" id="flagForm">
+      <div class="sheet-head">
+        <h2 id="flagTitle">Spotted a mistake?</h2>
+        <button class="icon-btn ghost" value="cancel" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <p class="muted small">Thanks, book expert! This gets saved so the question can be fixed.</p>
+      <div class="chips" id="flagReasons" role="group" aria-label="What is wrong"></div>
+      <label class="field"><span>Anything else? (optional)</span><textarea id="flagNote" rows="3" maxlength="400"></textarea></label>
+      <div class="row-btns"><button class="btn primary" value="save" id="flagSave">Save report</button></div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 64 64"><path d="M10 14c8-3 15-2 22 3 7-5 14-6 22-3v36c-8-3-15-2-22 3-7-5-14-6-22-3z" fill="currentColor" opacity=".25"/><path d="M32 17v36M10 14c8-3 15-2 22 3 7-5 14-6 22-3v36c-8-3-15-2-22 3-7-5-14-6-22-3z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M47 4l2.2 5.3L55 10l-4.4 3.6L52 19l-5-3-5 3 1.4-5.4L39 10l5.8-.7z" fill="currentColor"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="currentColor"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z" fill="currentColor"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  </svg>
+
+  <script src="js/questions.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

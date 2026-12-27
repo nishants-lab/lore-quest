@@ -1,0 +1,142 @@
+const assert = require("assert");
+const E = require("../js/engine.js");
+let passed = 0;
+function test(name, fn) { try { fn(); passed++; } catch (e) { console.error("FAIL", name, "\n ", e.message); process.exitCode = 1; } }
+
+function bank() {
+  const qs = [];
+  for (const s of ["kotlc", "pjo", "hoo"]) for (let l = 1; l <= 5; l++) for (let i = 0; i < 12; i++) {
+    const type = ["mcq", "tf", "type", "whoami", "odd"][i % 5];
+    const q = { id: `${s}-${l}-${i}`, series: s, type, level: l, q: "Q?" };
+    if (type === "type") q.accept = ["Answer"];
+    else if (type === "tf") { q.options = ["True", "False"]; q.answer = i % 2; }
+    else { q.options = ["A", "B", "C", "D"]; q.answer = i % 4; }
+    qs.push(q);
+  }
+  return qs;
+}
+const cfg = (o) => Object.assign({ series: ["kotlc", "pjo", "hoo"], types: "all", mode: "adaptive", level: 3, length: 20, levelDown: false }, o);
+
+test("typed answers forgive case, accents, apostrophes, the, small typos", () => {
+  assert(E.checkTyped("mrs oleary", ["Mrs. O'Leary"]));
+  assert(E.checkTyped("  ANNABETH chase ", ["Annabeth Chase"]));
+  assert(E.checkTyped("anaklusmos", ["Riptide", "Anaklusmos"]));
+  assert(E.checkTyped("Sophie Fostr", ["Sophie Foster"]));
+  assert(E.checkTyped("The Lightning Thief", ["Lightning Thief"]));
+  assert(E.checkTyped("Levesque", ["Lévesque"]));
+  assert(E.checkTyped("Hadse", ["Hades"]), "adjacent swap is one typo");
+  assert(E.checkTyped("Grayd", ["Grady"]));
+  assert(!E.checkTyped("Percy", ["Annabeth"]));
+  assert(!E.checkTyped("", ["Annabeth"]));
+  assert(!E.checkTyped("Leo", ["Lea"]), "short names need exact match");
+  assert(!E.checkTyped("13", ["12"]), "numbers exact");
+  assert(!E.checkTyped("Cabin 13", ["Cabin 12"]), "numbers exact inside text");
+});
+
+test("pool filter by series and type", () => {
+  const p = E.filterPool(bank(), cfg({ series: ["pjo"], types: ["tf", "type"] }));
+  assert(p.length > 0 && p.every(q => q.series === "pjo" && (q.type === "tf" || q.type === "type")));
+});
+
+test("adaptive: starts at chosen level, goes up after 3 first-try right, caps at 5", () => {
+  const s = E.createSession(bank(), cfg({ length: 0 }), { rng: E.makeRng(1) });
+  assert.equal(s.level, 3);
+  for (let i = 0; i < 3; i++) { E.nextQuestion(s); E.recordAnswer(s, { correct: true, tries: 1 }); }
+  assert.equal(s.level, 4);
+  for (let i = 0; i < 2; i++) { E.nextQuestion(s); E.recordAnswer(s, { correct: true, tries: 1 }); }
+  E.nextQuestion(s); E.recordAnswer(s, { correct: true, tries: 2 });   /* second-try answer resets the run */
+  assert.equal(s.level, 4); assert.equal(s.levelProgress, 0);
+  for (let i = 0; i < 9; i++) { E.nextQuestion(s); E.recordAnswer(s, { correct: true, tries: 1 }); }
+  assert.equal(s.level, 5); assert.equal(s.maxLevel, 5);
+});
+
+test("adaptive: questions come from the current level when available", () => {
+  const s = E.createSession(bank(), cfg({ length: 0 }), { rng: E.makeRng(2) });
+  for (let i = 0; i < 3; i++) { const p = E.nextQuestion(s); assert.equal(p.q.level, 3); E.recordAnswer(s, { correct: true, tries: 1 }); }
+  const p = E.nextQuestion(s); assert.equal(p.q.level, 4);
+});
+
+test("adaptive: nearest level fallback prefers harder", () => {
+  const qs = bank().filter(q => q.level !== 3);
+  const s = E.createSession(qs, cfg(), { rng: E.makeRng(3) });
+  assert.equal(E.nextQuestion(s).q.level, 4);
+});
+
+test("level down only when the setting is on", () => {
+  const off = E.createSession(bank(), cfg(), { rng: E.makeRng(4) });
+  for (let i = 0; i < 4; i++) { E.nextQuestion(off); E.recordAnswer(off, { correct: false, tries: 2 }); }
+  assert.equal(off.level, 3);
+  const on = E.createSession(bank(), cfg({ levelDown: true }), { rng: E.makeRng(4) });
+  E.nextQuestion(on); E.recordAnswer(on, { correct: false, tries: 2 });
+  E.nextQuestion(on); const ev = E.recordAnswer(on, { correct: false, tries: 2 });
+  assert.equal(on.level, 2); assert(ev.levelDown);
+});
+
+test("no repeats within a session; length respected", () => {
+  const s = E.createSession(bank(), cfg({ length: 25 }), { rng: E.makeRng(5) });
+  const ids = new Set(); let p;
+  while ((p = E.nextQuestion(s))) { assert(!ids.has(p.q.id)); ids.add(p.q.id); E.recordAnswer(s, { correct: true, tries: 1 }); }
+  assert.equal(ids.size, 25);
+});
+
+test("endless mode runs until the pool is empty", () => {
+  const small = bank().filter(q => q.series === "pjo" && q.level === 2);
+  const s = E.createSession(small, cfg({ length: 0, series: ["pjo"] }), { rng: E.makeRng(6) });
+  let n = 0; while (E.nextQuestion(s)) { n++; E.recordAnswer(s, { correct: false, tries: 2 }); }
+  assert.equal(n, small.length);
+});
+
+test("never-seen questions come first", () => {
+  const qs = bank().filter(q => q.series === "hoo" && q.level === 3);
+  const seen = {}; qs.slice(0, 10).forEach(q => seen[q.id] = 1);
+  const s = E.createSession(qs, cfg({ series: ["hoo"], mode: "fixed", length: 2 }), { rng: E.makeRng(7), seen });
+  const a = E.nextQuestion(s); E.recordAnswer(s, { correct: true, tries: 1 });
+  const b = E.nextQuestion(s);
+  assert(!seen[a.q.id] && !seen[b.q.id]);
+});
+
+test("series balance: never 3 of one series in a row when others remain", () => {
+  const s = E.createSession(bank(), cfg({ mode: "mixed", length: 0 }), { rng: E.makeRng(8) });
+  const order = []; let p;
+  while ((p = E.nextQuestion(s)) && order.length < 120) { order.push(p.q.series); E.recordAnswer(s, { correct: true, tries: 1 }); }
+  for (let i = 2; i < 100; i++) assert(!(order[i] === order[i - 1] && order[i] === order[i - 2]), "3 in a row at " + i);
+});
+
+test("present() shuffles but keeps the right answer; tf order fixed; books in reading order", () => {
+  const rng = E.makeRng(9);
+  for (let i = 0; i < 50; i++) {
+    const q = { id: "x", series: "pjo", type: "mcq", level: 1, q: "?", options: ["w", "x", "y", "z"], answer: 2 };
+    const p = E.present(q, rng); assert.equal(p.options[p.correct], "y");
+  }
+  const tf = E.present({ id: "t", series: "pjo", type: "tf", level: 1, q: "?", options: ["True", "False"], answer: 1 }, rng);
+  assert.deepEqual(tf.options, ["True", "False"]); assert.equal(tf.correct, 1);
+  const bk = E.present({ id: "b", series: "pjo", type: "book", level: 1, q: "?", options: ["The Last Olympian", "The Lightning Thief", "The Titan's Curse", "The Sea of Monsters"], answer: 0 }, rng);
+  assert.deepEqual(bk.options, ["The Lightning Thief", "The Sea of Monsters", "The Titan's Curse", "The Last Olympian"]);
+  assert.equal(bk.options[bk.correct], "The Last Olympian");
+});
+
+test("attempts: 2 normally, 1 for true/false, 1 when second try is off", () => {
+  assert.equal(E.attemptsAllowed({ type: "mcq" }, true), 2);
+  assert.equal(E.attemptsAllowed({ type: "tf" }, true), 1);
+  assert.equal(E.attemptsAllowed({ type: "type" }, false), 1);
+});
+
+test("scoring and summary", () => {
+  const s = E.createSession(bank(), cfg({ mode: "fixed", level: 4, length: 3 }), { rng: E.makeRng(10) });
+  E.nextQuestion(s); E.recordAnswer(s, { correct: true, tries: 1 });
+  E.nextQuestion(s); E.recordAnswer(s, { correct: true, tries: 2 });
+  E.nextQuestion(s); E.recordAnswer(s, { correct: false, tries: 2 });
+  const sm = E.summary(s);
+  assert.equal(sm.score, 40 + 20); assert.equal(sm.firstTry, 1); assert.equal(sm.secondTry, 1); assert.equal(sm.missed, 1); assert.equal(sm.accuracy, 67);
+  assert(E.isOver(s));
+});
+
+test("one-level mode ends when its level runs out (app passes only that level)", () => {
+  const lvl2 = bank().filter(q => q.level === 2);
+  const s = E.createSession(lvl2, cfg({ mode: "fixed", level: 2, length: 0 }), { rng: E.makeRng(12) });
+  let n = 0, p;
+  while ((p = E.nextQuestion(s))) { assert.equal(p.q.level, 2); n++; E.recordAnswer(s, { correct: true, tries: 1 }); }
+  assert.equal(n, lvl2.length); assert.equal(s.level, 2, "fixed mode never changes level");
+});
+
+console.log(passed + " engine tests passed" + (process.exitCode ? " (some FAILED)" : ""));
