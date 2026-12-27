@@ -502,8 +502,8 @@
       scheduleAuto(correct ? 1300 : 2600);
     } else {
       setTimeout(function () {
-        var r = $("nextWrap").getBoundingClientRect();
-        if (r.bottom > window.innerHeight) $("nextWrap").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "end" });
+        var r = $("after").getBoundingClientRect(), nb = $("nextWrap").offsetHeight;
+        if (r.bottom > window.innerHeight - nb) window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduceMotion() ? "auto" : "smooth" });
       }, 150);
     }
   }
