@@ -631,7 +631,8 @@
     var n = playerName();
     $("resTitle").textContent = n ? title.replace(/!$/, ", " + n + "!") : title;
     $("medal").textContent = pct >= 90 ? "\u2605" : pct + "%";
-    $("medal").style.fontSize = pct >= 90 ? "3rem" : "1.6rem";
+    $("medal").style.fontSize = pct >= 90 ? "3.2rem" : "2rem";
+    $("medal").style.setProperty("--pct", pct);
     $("resSub").textContent = sm.asked + " questions \u00b7 " + (S.config.mode === "adaptive" ? "highest level: " + E.levelName(sm.maxLevel) : S.config.mode === "fixed" ? "level: " + E.levelName(S.config.level) : "surprise mix");
     $("resStats").innerHTML = [
       [sm.score.toLocaleString(), "points"], [sm.accuracy + "%", "right"], [sm.bestStreak, "best streak"], [sm.firstTry, "first try"], [sm.secondTry, "second try"], [sm.missed, "missed"]
@@ -890,6 +891,8 @@
       if (!leaveQuizOk("Leave this quiz? Your answers so far still count.")) return;
       leaveQuiz(); showScreen("home"); renderHome();
     });
+    var onScroll = function () { document.body.classList.toggle("scrolled", window.scrollY > 8); };
+    window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
     $("statsBtn").addEventListener("click", function () {
       if (!leaveQuizOk("Leave this quiz to see trophies?")) return;
       leaveQuiz(); renderStats(); showScreen("stats");
