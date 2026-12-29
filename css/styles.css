@@ -101,7 +101,13 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .topbar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--bg1) 82%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); opacity: 0; transition: opacity .25s; border-bottom: 1px solid var(--glass); }
 .scrolled .topbar::before { opacity: 1; }
 .brand { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 4px 6px 4px 2px; font-family: var(--display); font-weight: 700; font-size: 1.22rem; letter-spacing: .005em; color: inherit; border-radius: 12px; }
-.logo { width: 32px; height: 32px; color: color-mix(in srgb, var(--on-bg) 92%, var(--orb1)); }
+.logo { width: 36px; height: 36px; border-radius: 10px; box-shadow: 0 6px 16px -6px rgba(10, 2, 30, .55); }
+.wordmark { height: 25px; width: auto; display: block; overflow: visible; }
+.wordmark .w1 { fill: currentColor; }
+.wordmark .w2 { fill: var(--logo-q, #ffd166); }
+[data-theme="lavender"] { --logo-q: var(--accent); }
+[data-theme="camp"] { --logo-q: #fff1c2; }
+[data-theme="custom"] { --logo-q: var(--on-bg); }
 .topbar-actions { display: flex; gap: 6px; }
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--glass); background: var(--glass); color: inherit; transition: transform .2s var(--ease), background .2s, border-color .2s; }
 .icon-btn svg { width: 21px; height: 21px; }

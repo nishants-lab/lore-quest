@@ -1,10 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b3dff"/><stop offset="1" stop-color="#2a0d57"/></linearGradient>
-    <linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd6f5"/><stop offset="1" stop-color="#ff7ad9"/></linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <path d="M96 150c56-22 108-16 160 22 52-38 104-44 160-22v232c-56-22-108-16-160 22-52-38-104-44-160-22z" fill="#fff" opacity=".2"/>
-  <path d="M256 172v232M96 150c56-22 108-16 160 22 52-38 104-44 160-22v232c-56-22-108-16-160 22-52-38-104-44-160-22z" fill="none" stroke="#fff" stroke-width="26" stroke-linejoin="round"/>
-  <path d="M380 54l16 38 41 5-31 26 9 40-35-21-35 21 9-40-31-26 41-5z" fill="url(#s)"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="lqBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d3cf0"/><stop offset=".55" stop-color="#4a1a9e"/><stop offset="1" stop-color="#221048"/></linearGradient>
+<radialGradient id="lqGlow" cx=".5" cy=".28" r=".55"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+<linearGradient id="lqGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#ffd166"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+<linearGradient id="lqPage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6d9ff"/></linearGradient>
+<linearGradient id="lqBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff3c4" stop-opacity=".9"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient></defs><rect width="512" height="512" rx="118" fill="url(#lqBg)"/>
+<rect width="512" height="512" rx="118" fill="url(#lqGlow)"/>
+<path d="M232 300 L256 150 L280 300 Z" fill="url(#lqBeam)" opacity=".55"/>
+<path d="M256 238 C214 206 160 198 98 212 L98 384 C160 370 214 378 256 410 Z" fill="url(#lqPage)"/>
+<path d="M256 238 C298 206 352 198 414 212 L414 384 C352 370 298 378 256 410 Z" fill="url(#lqPage)"/>
+<path d="M256 238 L256 410" stroke="#4a1a9e" stroke-width="7" stroke-linecap="round" opacity=".35"/>
+<path d="M128 252 C166 244 204 248 232 262 M128 288 C166 280 204 284 232 298 M128 324 C166 316 204 320 232 334 M384 252 C346 244 308 248 280 262 M384 288 C346 280 308 284 280 298 M384 324 C346 316 308 320 280 334" fill="none" stroke="#7d3cf0" stroke-width="9" stroke-linecap="round" opacity=".28"/>
+<path d="M256 52 C262 104 270 118 316 128 C270 138 262 152 256 214 C250 152 242 138 196 128 C242 118 250 104 256 52 Z" fill="url(#lqGold)"/>
+<circle cx="350" cy="78" r="9" fill="#fff3c4" opacity=".9"/><circle cx="160" cy="96" r="6" fill="#fff3c4" opacity=".7"/></svg>

@@ -9,7 +9,7 @@
   /* ---------- Storage ---------- */
   var DEFAULT_SETTINGS = {
     name: "", theme: "amethyst", accent: "#8b3dff", bg: "#4b1f8c", darkCards: false,
-    size: 100, font: "classic", cb: false, motion: false,
+    size: 100, font: "book", cb: false, motion: false,
     facts: true, second: true, levelDown: false, auto: false, timer: 0,
     sound: true, confetti: true, haptics: true
   };
@@ -34,7 +34,8 @@
     font: function (v) { return ["classic", "rounded", "book", "clean", "easy"].indexOf(v) !== -1; }
   });
   /* one-time switch to the new Classic book font, only for players still on the old default */
-  if (!settings.fontV2) { if (settings.font === "rounded") settings.font = "classic"; settings.fontV2 = true; save("lq.settings", settings); }
+  /* one-time switch of the old defaults (Rounded, then Classic book) to Storybook; a font she picked later is kept */
+  if (!settings.fontV3) { if (settings.font === "rounded" || settings.font === "classic") settings.font = "book"; settings.fontV2 = settings.fontV3 = true; save("lq.settings", settings); }
   var setup = load("lq.setup", DEFAULT_SETUP);
   if (!Array.isArray(setup.series)) setup.series = DEFAULT_SETUP.series.slice();
   setup.series = setup.series.filter(function (s) { return E.SERIES[s]; });
