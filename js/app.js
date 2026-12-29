@@ -402,7 +402,7 @@
     var opts = $("qOptions"), typed = $("qTyped"), input = $("typedInput");
     if (q.type === "type") {
       opts.innerHTML = ""; opts.hidden = true; typed.hidden = false;
-      input.value = ""; input.className = ""; input.disabled = false;
+      input.value = ""; input.className = ""; input.disabled = false; input.style.height = "";
       typed.querySelector('button[type="submit"]').disabled = false;
       $("revealBtn").disabled = false;
     } else {
@@ -444,6 +444,14 @@
     var input = $("typedInput"), val = input.value.trim();
     if (!val) { input.focus(); return; }
     var m = E.matchTyped(val, turn.p.q.accept, turn.p.q.wrong);
+    if (m.choose && m.choose.length > 1) {
+      /* a long answer that names more than one option: let her say which one she means (no try used) */
+      turn.paragraph = val;
+      var fbc = $("feedback"); fbc.className = "feedback try";
+      fbc.innerHTML = "<span>Great detail! You named a few. Which one is your answer?</span>" +
+        '<div class="chips pickone">' + m.choose.map(function (c) { return '<button type="button" class="chip" data-pick="' + esc(c) + '">' + esc(c) + "</button>"; }).join("") + "</div>";
+      return;
+    }
     if (!m.ok && (m.near || m.vague) && !turn.hinted) {
       /* free retry: a spelling slip or an answer that fits more than one option */
       turn.hinted = true;
@@ -461,6 +469,15 @@
       if (turn.tries < turn.max) { retry(); input.select(); }
       else resolve(false);
     }
+  }
+
+  function onPick(name) {
+    if (!turn || turn.done) return;
+    turn.tries++;
+    turn.given.push(turn.paragraph + " (picked " + name + ")");
+    if (E.normalize(name) === E.normalize(turn.p.q.accept[0])) { $("typedInput").className = "correct"; resolve(true); }
+    else if (turn.tries < turn.max) { retry(); }
+    else resolve(false);
   }
 
   function retry() {
@@ -819,6 +836,13 @@
   function bindQuiz() {
     $("qOptions").addEventListener("click", function (e) { var b = e.target.closest(".opt"); if (b) onOption(+b.dataset.i); });
     $("qTyped").addEventListener("submit", onTyped);
+    $("feedback").addEventListener("click", function (e) { var b = e.target.closest("[data-pick]"); if (b) onPick(b.dataset.pick); });
+    var ti = $("typedInput");
+    function grow() { ti.style.height = "auto"; ti.style.height = Math.min(ti.scrollHeight + 4, 220) + "px"; }
+    ti.addEventListener("input", grow);
+    ti.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("qTyped").requestSubmit ? $("qTyped").requestSubmit() : onTyped(e); }
+    });
     $("revealBtn").addEventListener("click", function () {
       if (!turn || turn.done) return;
       turn.tries = Math.max(turn.tries, 1);

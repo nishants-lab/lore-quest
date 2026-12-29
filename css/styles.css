@@ -186,11 +186,12 @@ main { max-width: 760px; margin: 0 auto; padding: 8px 16px 40px; outline: none; 
 @keyframes pop { 40% { transform: scale(1.03); } }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
-.typed input { width: 100%; min-height: 56px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface-2); padding: 12px 16px; font-size: 1.1rem; font-weight: 650; }
-.typed input:focus { outline: none; border-color: var(--accent); background: var(--surface); }
-.typed input.correct { border-color: var(--ok); background: var(--ok-soft); color: var(--ok-ink); }
-.typed input.near { border-color: var(--accent-2, #f5a524); animation: shake .3s ease; }
-.typed input.wrong { border-color: var(--bad); background: var(--bad-soft); color: var(--bad-ink); animation: shake .4s ease; }
+.typed #typedInput { display: block; resize: none; overflow-y: auto; line-height: 1.35; width: 100%; min-height: 56px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface-2); padding: 12px 16px; font-size: 1.1rem; font-weight: 650; }
+.typed #typedInput:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+.typed #typedInput.correct { border-color: var(--ok); background: var(--ok-soft); color: var(--ok-ink); }
+.typed #typedInput.near { border-color: var(--accent-2, #f5a524); animation: shake .3s ease; }
+.typed #typedInput.wrong { border-color: var(--bad); background: var(--bad-soft); color: var(--bad-ink); animation: shake .4s ease; }
+.pickone { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
 .typed-actions { display: flex; gap: 10px; margin-top: 10px; }
 .typed-actions .btn.primary { flex: 1; }
 
@@ -298,6 +299,6 @@ dialog.sheet[open] { animation: sheetIn .28s ease both; }
 @media (min-width: 700px) { .results .stat-grid { grid-template-columns: repeat(6, 1fr); } }
 
 /* iOS zooms into inputs under 16px */
-input[type="text"], select, textarea, .typed input { font-size: max(16px, 1rem) !important; }
+input[type="text"], select, textarea, .typed #typedInput { font-size: max(16px, 1rem) !important; }
 [data-theme="midnight"] .tag { color: #160b2e; }
 [data-theme="midnight"] { --kotlc: #5eead4; --pjo: #7cc4ff; --hoo: #f6c56b; }

@@ -192,4 +192,30 @@ const no = [
   assert(E.checkTyped("\u0394", ["\u0394", "Delta"]));
 });
 
+test("paragraph answers: right if the answer is in it, ask when several options are named, wrong if negated or missing", () => {
+const W = ["Gethen", "Umber", "Fintan"];
+const t = (s, a, w) => E.matchTyped(s, a, w);
+const cases = [
+ ["ok", "In Flashback during the desert ambush, Wylie blasts a beam of light and it brings down Ruy's force field so they can get away", ["Ruy"], W],
+ ["ok", "It was definitely Ruy Ignis, the one who makes the force fields, Wylie took it down with his light", ["Ruy"], W],
+ ["choose", "Wylie brought down Ruy's force field while Fintan and Umber were attacking everyone", ["Ruy"], W],
+ ["wrong", "I think it was Fintan's force field because he is the strongest Pyrokinetic around", ["Ruy"], W],
+ ["wrong", "It was not Ruy, it was Gethen who made the shield in that scene", ["Ruy"], W],
+ ["ok", "Leo pulls an orange plastic safety whistle out of his tool belt before Festus flies off", ["Safety whistle", "Whistle"], null],
+ ["ok", "Bob names the little skeleton kitten Small Bob and it rides on his shoulder through Tartarus", ["Small Bob", "Smallbob"], null],
+ ["ok", "He thinks Tiberinus looks just like the movie star Gregory Peck from Roman Holiday", ["Gregory Peck", "Peck"], null],
+ ["ok", "Percy's mom Sally drives them to Montauk in Gabe's Camaro and they stay three nights at the cabin", ["3", "Three"], null],
+ ["wrong", "They stay at the cabin by the beach for a long weekend of four nights", ["3", "Three"], null],
+ ["wrong", "Percy talks to the gods on Olympus and then goes home to his mom in New York", ["Gregory Peck", "Peck"], null],
+ ["ok", "The Golden Fleece, which they found on Polyphemus's island and brought back to heal Thalia's pine", ["Golden Fleece", "The Fleece"], ["Master Bolt", "Helm of Darkness", "Aegis"]],
+ ["ok", "Alden Vacker, who is Fitz and Biana's dad and works as an Emissary", ["Alden Vacker", "Alden"], ["Fitz Vacker", "Grady Ruewen", "Elwin Heslege"]],
+ ["ok", "Bubblewrap was still inside the crate, Annabeth found it", ["Bubble Wrap"], null],
+];
+  for (const [want, s, a, w] of cases) {
+    const m = t(s, a, w), got = m.ok ? "ok" : (m.choose ? "choose" : "wrong");
+    assert.equal(got, want, s);
+  }
+  assert.deepEqual(t(cases[2][1], ["Ruy"], W).choose, ["Fintan", "Ruy", "Umber"]);
+});
+
 console.log(passed + " engine tests passed" + (process.exitCode ? " (some FAILED)" : ""));

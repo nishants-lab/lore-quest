@@ -154,7 +154,49 @@
     return null;
   }
 
-  /* Returns { ok, near, vague }. near: a spelling slip worth a free retry. vague: fits a wrong option too. */
+  /* Long answers (a sentence or a paragraph): find each candidate inside the text. */
+  var NEG = {};
+  "not never no isnt wasnt arent werent dont doesnt didnt cant couldnt wouldnt nor neither nobody".split(" ").forEach(function (w) { NEG[w] = 1; });
+  function negated(words, i) { for (var k = Math.max(0, i - 3); k < i; k++) if (NEG[words[k]]) return true; return false; }
+  function mentions(words, raw) {
+    var Y = content(prep(raw).split(" ")), m = Y.length;
+    if (!m || !Y[0]) return null;
+    var pos = []; words.forEach(function (w, i) { if (!STOP[w]) pos.push(i); });
+    var joined = Y.join("");
+    if (m >= 2) for (var a = 0; a < words.length; a++) if (tokEq(words[a], joined) && !negated(words, a)) return "full";
+    for (var s = 0; s < pos.length; s++) {
+      var win = pos.slice(s, s + m + 1), used = {}, first = 1e9, all = true;
+      for (var t = 0; t < m && all; t++) {
+        var hit = -1;
+        for (var j = 0; j < win.length; j++) if (!used[win[j]] && tokEq(words[win[j]], Y[t])) { hit = win[j]; break; }
+        if (hit < 0) all = false; else { used[hit] = 1; first = Math.min(first, hit); }
+      }
+      if (all && !negated(words, first)) return "full";
+    }
+    var caps = capsOf(raw);
+    for (var u = 0; u < m; u++) if (Y[u].length >= 4 && !GENERIC[Y[u]] && caps[Y[u]])
+      for (var v = 0; v < pos.length; v++) if (tokEq(words[pos[v]], Y[u]) && !negated(words, pos[v])) return "part";
+    return null;
+  }
+  function paragraph(x, accept, wrong) {
+    var words = x.split(" ");
+    if (content(words).length < 4) return null;
+    var hit = 0;
+    accept.forEach(function (a) { var c = mentions(words, a); if (c === "full") hit = 2; else if (c && !hit) hit = 1; });
+    if (!hit) return null;
+    var own = {}; content(prep(accept[0]).split(" ")).forEach(function (t) { own[t] = 1; });
+    var others = (wrong || []).filter(function (w) {
+      /* a wrong option counts only if she named something the answer itself does not contain;
+         a full answer beats a wrong option that is only half-named ("Alden Vacker, Fitz's dad") */
+      var c = mentions(words, w);
+      if (!c || (hit === 2 && c === "part")) return false;
+      if (hit === 1) return true; /* only part of the answer named: any wrong option named too means ask */
+      return content(prep(w).split(" ")).some(function (t) { return !own[t] && words.some(function (x2) { return tokEq(x2, t); }); });
+    });
+    return others.length ? { choose: [accept[0]].concat(others).sort() } : { ok: true };
+  }
+
+  /* Returns { ok, near, vague, choose }. choose: the names a long answer mentions, when more than one fits. near: a spelling slip worth a free retry. vague: fits a wrong option too. */
   function matchTyped(input, accept, wrong) {
     var x = prep(input), res = { ok: false, near: false, vague: false };
     if (!x || !accept || !accept.length) return res;
@@ -178,6 +220,9 @@
     }
     if (A.r === 1) { if (W.r >= 1) res.vague = true; else res.ok = true; return res; }
     if (W.r >= 2) return res;
+    var para = paragraph(x, accept, wrong);
+    if (para) { if (para.ok) res.ok = true; else res.choose = para.choose; return res; }
+    if (content(x.split(" ")).length >= 4) return res;
     /* near miss: close to an answer, but not close enough to count yet */
     var xs = normalize(input).replace(/ /g, "");
     for (var j = 0; j < accept.length; j++) {
