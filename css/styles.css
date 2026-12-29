@@ -189,6 +189,7 @@ main { max-width: 760px; margin: 0 auto; padding: 8px 16px 40px; outline: none; 
 .typed input { width: 100%; min-height: 56px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface-2); padding: 12px 16px; font-size: 1.1rem; font-weight: 650; }
 .typed input:focus { outline: none; border-color: var(--accent); background: var(--surface); }
 .typed input.correct { border-color: var(--ok); background: var(--ok-soft); color: var(--ok-ink); }
+.typed input.near { border-color: var(--accent-2, #f5a524); animation: shake .3s ease; }
 .typed input.wrong { border-color: var(--bad); background: var(--bad-soft); color: var(--bad-ink); animation: shake .4s ease; }
 .typed-actions { display: flex; gap: 10px; margin-top: 10px; }
 .typed-actions .btn.primary { flex: 1; }

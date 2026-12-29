@@ -443,9 +443,19 @@
     if (!turn || turn.done) return;
     var input = $("typedInput"), val = input.value.trim();
     if (!val) { input.focus(); return; }
+    var m = E.matchTyped(val, turn.p.q.accept, turn.p.q.wrong);
+    if (!m.ok && (m.near || m.vague) && !turn.hinted) {
+      /* free retry: a spelling slip or an answer that fits more than one option */
+      turn.hinted = true;
+      input.className = ""; void input.offsetWidth; input.className = "near";
+      var fb0 = $("feedback"); fb0.className = "feedback try";
+      fb0.textContent = m.vague ? "Which one exactly? Add a bit more." : "So close! Check the spelling.";
+      input.select();
+      return;
+    }
     turn.tries++;
     turn.given.push(val);
-    if (E.checkTyped(val, turn.p.q.accept)) { input.className = "correct"; resolve(true); }
+    if (m.ok) { input.className = "correct"; resolve(true); }
     else {
       input.className = ""; void input.offsetWidth; input.className = "wrong";
       if (turn.tries < turn.max) { retry(); input.select(); }

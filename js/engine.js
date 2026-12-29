@@ -85,22 +85,108 @@
     return prev[b.length];
   }
 
-  /* Typed answers: forgiving about case, accents, punctuation, "the", and small typos. */
-  function checkTyped(input, accept) {
-    var x = normalize(input);
-    if (!x) return false;
-    var xs = x.replace(/ /g, "");
-    for (var k = 0; k < accept.length; k++) {
-      var y = normalize(accept[k]);
-      if (!y) continue;
-      var ys = y.replace(/ /g, "");
-      if (x === y || xs === ys) return true;
-      if (/\d/.test(ys) || /\d/.test(xs)) continue; /* numbers must be exact */
-      var allowed = ys.length >= 9 ? 2 : ys.length >= 5 ? 1 : 0;
-      if (allowed && levenshtein(xs, ys) <= allowed) return true;
-    }
-    return false;
+  /* ---------- Typed answers ----------
+     Forgiving about: case, accents, punctuation, spaces and hyphens, "the/a/an", titles (Lady, Sir, Coach...),
+     filler ("it was ..."), plurals, number words, word order, one extra word, small typos in each word,
+     and giving just the key part of a name ("Gisela" for "Lady Gisela", "Percy" for "Percy Jackson").
+     Strict about: a different name, hedging with "or", and a part that also fits a wrong option. */
+  var STOP = {};
+  ("the a an of and in on at to for with by from his her their its my your our some this that " +
+   "mr mrs ms miss dr doctor lady lord sir dame king queen prince princess councillor magnate captain coach " +
+   "master mistress saint st mount mt lord aunt uncle grandma grandpa").split(" ").forEach(function (w) { STOP[w] = 1; });
+  var GENERIC = {};
+  ("camp house hall tower city island lake river sea school academy palace temple cabin room gate door sword ring box bag " +
+   "book boy girl man woman lady guy kid gold silver bronze iron red blue green black white gray grey yellow orange purple pink " +
+   "brown big small little old new great one two three first second last north south east west level stage year book chapter grade part number").split(" ").forEach(function (w) { GENERIC[w] = 1; });
+  var NUMS = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+    thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40,
+    fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000,
+    first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, twelfth: 12 };
+  var FILLER = /^(it s|its|it is|it was|its called|it s called|that s|thats|that is|he s|hes|he is|he was|she s|shes|she is|she was|they re|theyre|they are|they were|i think|i think it s|maybe|um|uh|answer is|the answer is)\s+/;
+
+  function numberize(x) {
+    return x.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety) (one|two|three|four|five|six|seven|eight|nine)\b/g, function (_, a, b) { return String(NUMS[a] + NUMS[b]); })
+      .replace(/\b(\d+)(st|nd|rd|th)\b/g, "$1")
+      .replace(/\b[a-z]+\b/g, function (w) { return NUMS.hasOwnProperty(w) ? String(NUMS[w]) : w; });
   }
+  function prep(s) {
+    var x = normalize(s), y;
+    if (!x) return String(s || "").trim().toLowerCase(); /* symbols such as Greek letters */
+    while ((y = x.replace(FILLER, "")) !== x) x = y;
+    return numberize(x);
+  }
+  function stem(w) { if (w.length > 4 && /ves$/.test(w)) return w.slice(0, -3) + "f"; if (w.length > 3 && /fe$/.test(w)) return w.slice(0, -1); return w.length > 4 && /ies$/.test(w) ? w.slice(0, -3) + "y" : w.length > 4 && /(ches|shes|xes|ses)$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) ? w.slice(0, -1) : w; }
+  function tokEq(a, b) {
+    if (a === b) return true;
+    if (/\d/.test(a) || /\d/.test(b)) return false;
+    var sa = stem(a), sb = stem(b);
+    if (sa === sb) return true;
+    var n = Math.min(sa.length, sb.length), allowed = n >= 8 ? 2 : n >= 4 ? 1 : 0;
+    return allowed > 0 && levenshtein(sa, sb) <= allowed;
+  }
+  function content(tokens) { var c = tokens.filter(function (t) { return !STOP[t]; }); return c.length ? c : tokens; }
+  function capsOf(raw) { var m = {}; String(raw).split(/[\s\-]+/).forEach(function (w) { if (/^[A-Z]/.test(w)) m[normalize(w)] = 1; }); return m; }
+
+  /* Compare an input with one answer: "exact", "full", "part" or null. */
+  function compare(x, raw) {
+    var y = prep(raw);
+    if (!y) return null;
+    var xs = x.replace(/ /g, ""), ys = y.replace(/ /g, "");
+    if (x === y || xs === ys) return "exact";
+    if (!/\d/.test(ys + xs)) {
+      var allowed = ys.length >= 9 ? 2 : ys.length >= 5 ? 1 : 0;
+      if (allowed && levenshtein(xs, ys) <= allowed) return "full";
+    }
+    var X = content(x.split(" ")), Y = content(y.split(" "));
+    var usedX = X.map(function () { return false; }), matchedY = 0, caps = capsOf(raw), keyHit = false;
+    Y.forEach(function (t) {
+      for (var i = 0; i < X.length; i++) if (!usedX[i] && tokEq(X[i], t)) {
+        usedX[i] = true; matchedY++;
+        if (t.length >= 4 && !GENERIC[t] && caps[t]) keyHit = true;
+        return;
+      }
+    });
+    /* words typed together ("bubblewrap") or apart ("bangs boy") */
+    if (!matchedY && levenshtein(xs, ys) <= (ys.length >= 9 ? 2 : ys.length >= 5 ? 1 : 0)) return "full";
+    var extra = usedX.filter(function (u) { return !u; }).length;
+    if (matchedY === Y.length && extra <= (Y.length >= 2 ? 2 : 1) && !/\bor\b/.test(x)) return "full";
+    if (extra === 0 && matchedY >= 1 && keyHit && (Y.length <= 3 || matchedY * 2 >= Y.length)) return "part";
+    return null;
+  }
+
+  /* Returns { ok, near, vague }. near: a spelling slip worth a free retry. vague: fits a wrong option too. */
+  function matchTyped(input, accept, wrong) {
+    var x = prep(input), res = { ok: false, near: false, vague: false };
+    if (!x || !accept || !accept.length) return res;
+    var RANK = { exact: 3, full: 2, part: 1 };
+    var xs0 = x.replace(/ /g, "");
+    function bestOf(list) {
+      var b = { r: 0, d: 1e9 };
+      (list || []).forEach(function (a) {
+        var c = compare(x, a), r = c ? RANK[c] : 0;
+        var d = levenshtein(xs0, prep(a).replace(/ /g, ""));
+        if (r > b.r || (r === b.r && d < b.d)) b = { r: r, d: d };
+      });
+      return b;
+    }
+    var A = bestOf(accept), W = bestOf(wrong);
+    if (A.r === 3 && W.r < 3) { res.ok = true; return res; }
+    if (W.r === 3) return res;                              /* typed a wrong option exactly */
+    if (A.r === 2) {
+      if (W.r < 2 || A.d < W.d) { res.ok = true; return res; }
+      res.near = true; return res;                          /* as close to a wrong option: ask to check spelling */
+    }
+    if (A.r === 1) { if (W.r >= 1) res.vague = true; else res.ok = true; return res; }
+    if (W.r >= 2) return res;
+    /* near miss: close to an answer, but not close enough to count yet */
+    var xs = normalize(input).replace(/ /g, "");
+    for (var j = 0; j < accept.length; j++) {
+      var ys = normalize(accept[j]).replace(/ /g, "");
+      if (ys.length >= 4 && !/\d/.test(ys + xs) && levenshtein(xs, ys) <= Math.max(2, Math.round(ys.length * 0.3))) { res.near = true; break; }
+    }
+    return res;
+  }
+  function checkTyped(input, accept, wrong) { return matchTyped(input, accept, wrong).ok; }
 
   function levelName(n) { return LEVELS[n] ? LEVELS[n].name : ""; }
 
@@ -208,14 +294,13 @@
   function acceptFor(a) {
     var out = [a], stripped = a.replace(TITLES, "");
     if (stripped !== a) out.push(stripped);
-    var words = stripped.split(/\s+/);
-    if (words.length >= 2 && /^[A-Z]/.test(words[0]) && words[0].length >= 3 && !/^(the|of|and)$/i.test(words[0])) out.push(words[0]);
     return out;
   }
   function toTyped(q) {
     var t = {};
     Object.keys(q).forEach(function (k) { t[k] = q[k]; });
     t.origType = q.type; t.type = "type"; t.accept = acceptFor(String(q.options[q.answer]));
+    t.wrong = q.options.filter(function (_, i) { return i !== q.answer; });
     delete t.options; delete t.answer;
     return t;
   }
@@ -345,7 +430,7 @@
 
   var api = {
     LEVELS: LEVELS, MAX_LEVEL: MAX_LEVEL, LEVEL_UP_EVERY: LEVEL_UP_EVERY, SERIES: SERIES, TYPES: TYPES,
-    makeRng: makeRng, shuffle: shuffle, normalize: normalize, levenshtein: levenshtein, checkTyped: checkTyped,
+    makeRng: makeRng, shuffle: shuffle, normalize: normalize, levenshtein: levenshtein, checkTyped: checkTyped, matchTyped: matchTyped,
     levelName: levelName, filterPool: filterPool, createSession: createSession, remaining: remaining,
     isOver: isOver, pickQuestion: pickQuestion, present: present, nextQuestion: nextQuestion,
     attemptsAllowed: attemptsAllowed, canType: canType, toTyped: toTyped, acceptFor: acceptFor, points: points, recordAnswer: recordAnswer, summary: summary

@@ -164,4 +164,32 @@ test("hard mode: one try and double points; Mythic is level 6", () => {
   assert.equal(E.nextQuestion(s).q.level, 6);
 });
 
+test("typed answers: word-by-word matching, partial names, numbers, and strict about wrong options", () => {
+const yes = [
+ ["Gisela", ["Lady Gisela"]], ["lady gisela", ["Lady Gisela"]], ["percy", ["Percy Jackson"]], ["Jackson", ["Percy Jackson"]],
+ ["it was ruy", ["Ruy"]], ["Ruy Ignis", ["Ruy"]], ["bubblewrap", ["Bubble Wrap"]], ["bubble-wrap", ["Bubble Wrap"]],
+ ["bangs boy", ["Bangsboy"]], ["merry apothecary", ["Your Merry Apothecary"]], ["supergoat", ["Coach Supergoat"]],
+ ["dire wolf", ["Dire wolves"]], ["three", ["3"]], ["3", ["Three"]], ["bunker nine", ["Bunker 9"]], ["twenty one", ["21"]],
+ ["the golden fleece", ["Golden Fleece"]], ["fleece", ["The Golden Fleece"]], ["Mrs O Leary", ["Mrs. O'Leary"]],
+ ["Sophie Fostr", ["Sophie Foster"]], ["Annabth", ["Annabeth Chase"]], ["mallowmelts", ["Mallowmelt"]],
+ ["Hall of Illumination", ["The Hall of Illumination"]], ["illumination hall", ["Hall of Illumination"]],
+ ["imperial gold torpedos", ["Imperial Gold torpedoes"]], ["orange plastic whistle", ["Safety whistle", "Plastic orange whistle"]],
+ ["Mount Olympus", ["Olympus"]], ["olympus", ["Mount Olympus"]], ["Alden", ["Alden Vacker"], ["Fitz Vacker", "Grady Ruewen", "Elwin Heslege"]],
+ ["Daedalus laptop", ["Daedalus's laptop"]], ["Mr Forkle", ["Mr. Forkle"]], ["forkel", ["Mr. Forkle"]], ["Kronos", ["Kronos"]],
+ ["Cronus", ["Kronos", "Cronus"]], ["Elwin", ["Elwin Heslege"]], ["camp half blood", ["Camp Half-Blood"]], ["half-blood", ["Camp Half-Blood"]],
+];
+const no = [
+ ["Fintan", ["Ruy"]], ["Ruy or Fintan", ["Ruy"]], ["Vacker", ["Alden Vacker"], ["Fitz Vacker", "Biana Vacker", "Della Vacker"]],
+ ["camp", ["Camp Half-Blood"]], ["gold", ["Imperial Gold torpedoes"]], ["Fitz Vacker", ["Alden Vacker"], ["Fitz Vacker", "Grady"]],
+ ["4", ["3"]], ["Zeus", ["Hera"]], ["mount", ["Mount Olympus"]], ["Percy Jackson", ["Annabeth Chase"]], ["sophie", ["Keefe Sencen"]],
+ ["Athena", ["Artemis"]], ["Hades", ["Hermes"]], ["Leo", ["Lee Fletcher"]], ["thirteen", ["30"]],
+];
+  for (const [i, a, w] of yes) assert(E.checkTyped(i, a, w), "should accept " + i + " for " + a);
+  for (const [i, a, w] of no) assert(!E.checkTyped(i, a, w), "should reject " + i + " for " + a);
+  assert(E.matchTyped("Annabeht Chaes", ["Annabeth Chase"]).ok || E.matchTyped("Annabeht Chaes", ["Annabeth Chase"]).near);
+  assert(E.matchTyped("Vacker", ["Alden Vacker"], ["Fitz Vacker", "Biana Vacker", "Della Vacker"]).vague);
+  assert(E.checkTyped("Koios", ["Koios"], ["Krios", "Hyperion"]) && !E.checkTyped("Krios", ["Koios"], ["Krios", "Hyperion"]));
+  assert(E.checkTyped("\u0394", ["\u0394", "Delta"]));
+});
+
 console.log(passed + " engine tests passed" + (process.exitCode ? " (some FAILED)" : ""));
