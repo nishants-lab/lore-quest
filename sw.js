@@ -1,7 +1,7 @@
 /* Offline support. Network first so new questions show up right away; cached copy when offline. */
 var PREFIX = "lore-quest-";
-var CACHE = PREFIX + "v5";
-var SHELL = ["./", "index.html", "css/styles.css", "js/engine.js", "js/app.js", "js/questions.js", "manifest.webmanifest", "icons/icon.svg"];
+var CACHE = PREFIX + "v6";
+var SHELL = ["./", "index.html", "css/styles.css", "js/engine.js", "js/app.js", "js/questions.js", "manifest.webmanifest", "icons/icon.svg", "fonts/eb-garamond.woff2", "fonts/eb-garamond-italic.woff2"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
 });

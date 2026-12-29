@@ -9,7 +9,7 @@
   /* ---------- Storage ---------- */
   var DEFAULT_SETTINGS = {
     name: "", theme: "amethyst", accent: "#8b3dff", bg: "#4b1f8c", darkCards: false,
-    size: 100, font: "rounded", cb: false, motion: false,
+    size: 100, font: "classic", cb: false, motion: false,
     facts: true, second: true, levelDown: false, auto: false, timer: 0,
     sound: true, confetti: true, haptics: true
   };
@@ -31,8 +31,10 @@
   var settings = sanitize(load("lq.settings", DEFAULT_SETTINGS), DEFAULT_SETTINGS, {
     accent: function (v) { return HEX.test(v); }, bg: function (v) { return HEX.test(v); },
     size: function (v) { return v >= 90 && v <= 135; }, timer: function (v) { return [0, 15, 20, 30, 45].indexOf(v) !== -1; },
-    font: function (v) { return ["rounded", "book", "clean", "easy"].indexOf(v) !== -1; }
+    font: function (v) { return ["classic", "rounded", "book", "clean", "easy"].indexOf(v) !== -1; }
   });
+  /* one-time switch to the new Classic book font, only for players still on the old default */
+  if (!settings.fontV2) { if (settings.font === "rounded") settings.font = "classic"; settings.fontV2 = true; save("lq.settings", settings); }
   var setup = load("lq.setup", DEFAULT_SETUP);
   if (!Array.isArray(setup.series)) setup.series = DEFAULT_SETUP.series.slice();
   setup.series = setup.series.filter(function (s) { return E.SERIES[s]; });

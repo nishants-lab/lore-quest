@@ -29,6 +29,11 @@
 [data-theme="sunset"] { --bg1: #ff7eb3; --bg2: #6d28d9; --orb1: #ffd166; --orb2: #ff4f8b; --orb3: #a78bfa; --accent: #db2777; --accent-soft: #ffe4f0; --accent-2: #7c3aed; }
 [data-cb="1"] { --ok: #1d6fe0; --ok-soft: #dbe9ff; --ok-ink: #0b3a80; --bad: #e07b00; --bad-soft: #ffeccc; --bad-ink: #7a4200; }
 [data-theme="midnight"][data-cb="1"] { --ok-soft: #12305a; --ok-ink: #cfe2ff; --bad-soft: #4a2c05; --bad-ink: #ffe0b3; }
+@font-face { font-family: "LQ Garamond"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("../fonts/eb-garamond.woff2") format("woff2"); }
+@font-face { font-family: "LQ Garamond"; font-style: italic; font-weight: 400 800; font-display: swap; src: url("../fonts/eb-garamond-italic.woff2") format("woff2"); }
+[data-font="classic"] { --font: "LQ Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif; }
+html[data-font="classic"] { font-size: calc(108% * var(--scale)); }
+[data-font="classic"] body { letter-spacing: .005em; }
 [data-font="book"] { --font: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
 [data-font="clean"] { --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif; }
 [data-font="easy"] { --font: Verdana, Tahoma, "Trebuchet MS", system-ui, sans-serif; }
