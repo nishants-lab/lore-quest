@@ -229,6 +229,9 @@ main { max-width: 760px; margin: 0 auto; padding: 8px 16px 40px; outline: none; 
 .sub { font-size: 1.05rem; margin: 26px 0 8px; }
 .new-badges { margin-top: 18px; padding: 14px; border-radius: 16px; background: var(--accent-soft); }
 .new-badges h3 { margin: 0 0 8px; font-size: 1rem; }
+.send-prompt { margin-top: 18px; padding: 14px; border-radius: 16px; border: 2px solid var(--accent); background: var(--surface-2); }
+.send-prompt h3 { margin: 0 0 4px; font-size: 1rem; }
+.send-prompt p { margin: 0 0 10px; }
 .review { margin-top: 16px; display: grid; gap: 12px; }
 .rev { background: var(--surface); border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow); border-left: 6px solid var(--ok); }
 .rev.missed { border-left-color: var(--bad); }

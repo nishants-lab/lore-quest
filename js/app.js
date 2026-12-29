@@ -643,6 +643,7 @@
     }).join("") + "</div>" : "";
     $("resBadges").innerHTML = newBadges.length ? '<div class="new-badges"><h3>New badges!</h3><div class="chips">' +
       newBadges.map(function (id) { return '<span class="chip" aria-pressed="true">' + esc(badgeName(id)) + "</span>"; }).join("") + "</div></div>" : "";
+    renderSendPrompt();
     $("review").hidden = true;
     $("reviewBtn").textContent = "Review answers";
     showScreen("results");
@@ -747,7 +748,7 @@
   /* Send text through the phone's share sheet (WhatsApp, Messages, email); else copy it. */
   function sendText(text, done) {
     var copied = function () { toast("Copied! Paste it in a message."); if (done) done(); };
-    var fallback = function () { window.prompt("Copy this:", text); if (done) done(); };
+    var fallback = function () { window.prompt("Copy this, then paste it in a message:", text); if (done) done(); };
     var copy = function () {
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(copied, fallback);
       else fallback();
@@ -755,8 +756,24 @@
     if (navigator.share) navigator.share({ title: "Lore Quest", text: text }).then(function () { if (done) done(); }, function (e) { if (!e || e.name !== "AbortError") copy(); });
     else copy();
   }
-  function flagsText() {
-    return "Lore Quest question reports\n\n" + (progress.flags || []).map(function (x) {
+  /* Reports not sent yet (each report gets "sent" once it goes out through the share sheet or copy). */
+  function unsent() { return (progress.flags || []).filter(function (x) { return !x.sent; }); }
+  function markSent(list) { var d = today(); list.forEach(function (x) { x.sent = d; }); saveProgress(); }
+  function renderSendPrompt() {
+    var u = unsent(), box = $("resSend");
+    if (!u.length) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    box.innerHTML = "<h3>You reported " + u.length + " question" + (u.length > 1 ? "s" : "") + ". Send " + (u.length > 1 ? "them" : "it") + " now?</h3>" +
+      '<p class="muted small">So the mistake' + (u.length > 1 ? "s" : "") + " can be fixed.</p>" +
+      '<div class="row-btns left"><button class="btn primary small" type="button" id="resSendBtn">Send now</button>' +
+      '<button class="btn ghost small" type="button" id="resSendLater">Later</button></div>';
+  }
+  function sendReports(onDone) {
+    var u = unsent(); if (!u.length) return;
+    sendText(flagsText(u), function () { markSent(u); if (onDone) onDone(); });
+  }
+  function flagsText(list) {
+    return "Lore Quest question reports" + (playerName() ? " from " + playerName() : "") + "\n\n" + (list || progress.flags || []).map(function (x) {
       return "[" + x.id + "] " + x.q + "\n  Problem: " + x.reason + (x.note ? " (" + x.note + ")" : "") + "\n  Answer shown: " + x.answer;
     }).join("\n\n");
   }
@@ -764,7 +781,7 @@
     var f = progress.flags || [];
     $("flagList").innerHTML = f.length ? '<p class="small"><b>' + f.length + " reported question" + (f.length > 1 ? "s" : "") + "</b></p>" +
       f.slice(-5).map(function (x) { return '<div class="flag-item">' + esc(x.q) + '<br><span class="muted">' + esc(x.reason) + (x.note ? ": " + esc(x.note) : "") + "</span></div>"; }).join("") +
-      '<div class="row-btns left"><button class="btn small" type="button" id="copyFlags">Send reports</button></div>' : "";
+      '<div class="row-btns left"><button class="btn small" type="button" id="copyFlags">' + (unsent().length ? "Send " + unsent().length + " new report" + (unsent().length > 1 ? "s" : "") : "Send all reports again") + "</button></div>" : "";
   }
   function bindSettings() {
     var dlg = $("settings");
@@ -789,14 +806,17 @@
     $("setTimer").addEventListener("change", function (e) { set("timer", +e.target.value); if (turn && turn.pausedAt != null && !+settings.timer) turn.pausedAt = null; });
     $("flagList").addEventListener("click", function (e) {
       if (!e.target.closest("#copyFlags")) return;
-      sendText(flagsText());
+      var u = unsent();
+      if (u.length) sendReports(renderFlags);
+      else sendText(flagsText(), function () {});
     });
     $("sendFb").addEventListener("click", function () {
       var note = $("fbNote").value.trim();
       if (!note) { $("fbNote").focus(); return; }
       var who = playerName() ? " from " + playerName() : "";
-      var text = "Lore Quest feedback" + who + " (" + today() + ")\n\n" + note + ((progress.flags || []).length ? "\n\n" + flagsText() : "");
-      sendText(text, function () { $("fbNote").value = ""; });
+      var u = unsent();
+      var text = "Lore Quest feedback" + who + " (" + today() + ")\n\n" + note + (u.length ? "\n\n" + flagsText(u) : "");
+      sendText(text, function () { $("fbNote").value = ""; if (u.length) { markSent(u); renderFlags(); } });
     });
     $("resetSeen").addEventListener("click", function () { progress.seen = {}; saveProgress(); toast("Done. Every question counts as new again."); });
     $("resetAll").addEventListener("click", function () {
@@ -857,6 +877,10 @@
     });
     $("againBtn").addEventListener("click", startQuiz);
     $("homeBtn").addEventListener("click", function () { showScreen("home"); renderHome(); });
+    $("resSend").addEventListener("click", function (e) {
+      if (e.target.closest("#resSendBtn")) sendReports(function () { $("resSend").innerHTML = "<h3>Sent. Thank you, book expert!</h3>"; });
+      else if (e.target.closest("#resSendLater")) { $("resSend").hidden = true; }
+    });
     $("reviewBtn").addEventListener("click", function () {
       var r = $("review");
       if (r.hidden) { renderReview(); r.hidden = false; $("reviewBtn").textContent = "Hide review"; r.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth" }); }
