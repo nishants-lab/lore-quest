@@ -38,7 +38,7 @@ test("pool filter by series and type", () => {
   assert(p.length > 0 && p.every(q => q.series === "pjo" && (q.type === "tf" || q.type === "type")));
 });
 
-test("adaptive: starts at chosen level, goes up after 3 first-try right, caps at 5", () => {
+test("adaptive: starts at chosen level, goes up after 3 first-try right, caps at Mythic (6)", () => {
   const s = E.createSession(bank(), cfg({ length: 0 }), { rng: E.makeRng(1) });
   assert.equal(s.level, 3);
   for (let i = 0; i < 3; i++) { E.nextQuestion(s); E.recordAnswer(s, { correct: true, tries: 1 }); }
@@ -46,8 +46,8 @@ test("adaptive: starts at chosen level, goes up after 3 first-try right, caps at
   for (let i = 0; i < 2; i++) { E.nextQuestion(s); E.recordAnswer(s, { correct: true, tries: 1 }); }
   E.nextQuestion(s); E.recordAnswer(s, { correct: true, tries: 2 });   /* second-try answer resets the run */
   assert.equal(s.level, 4); assert.equal(s.levelProgress, 0);
-  for (let i = 0; i < 9; i++) { E.nextQuestion(s); E.recordAnswer(s, { correct: true, tries: 1 }); }
-  assert.equal(s.level, 5); assert.equal(s.maxLevel, 5);
+  for (let i = 0; i < 12; i++) { E.nextQuestion(s); E.recordAnswer(s, { correct: true, tries: 1 }); }
+  assert.equal(s.level, 6); assert.equal(s.maxLevel, 6);
 });
 
 test("adaptive: questions come from the current level when available", () => {
@@ -137,6 +137,31 @@ test("one-level mode ends when its level runs out (app passes only that level)",
   let n = 0, p;
   while ((p = E.nextQuestion(s))) { assert.equal(p.q.level, 2); n++; E.recordAnswer(s, { correct: true, tries: 1 }); }
   assert.equal(n, lvl2.length); assert.equal(s.level, 2, "fixed mode never changes level");
+});
+
+test("hard mode turns short-name answers into typed questions and keeps clues/quote", () => {
+  const q = { id: "x", series: "kotlc", type: "whoami", level: 6, q: "Who am I?", clues: ["a", "b", "c"], options: ["Fintan", "Lady Gisela", "Ruy", "Umber"], answer: 1 };
+  assert(E.canType(q));
+  const p = E.present(q, E.makeRng(1), { hard: true });
+  assert.equal(p.q.type, "type"); assert.equal(p.q.origType, "whoami"); assert.deepEqual(p.q.clues, ["a", "b", "c"]);
+  assert(E.checkTyped("gisela", p.q.accept) && E.checkTyped("Lady Gisela", p.q.accept) && !E.checkTyped("Fintan", p.q.accept));
+  assert.equal(q.type, "whoami", "original question untouched");
+  assert(!E.canType({ type: "mcq", q: "Which of these is NOT a Vacker?", options: ["A", "B", "C", "D"], answer: 0 }));
+  assert(!E.canType({ type: "mcq", q: "What did she say?", options: ["A very long answer that has many words", "B", "C", "D"], answer: 0 }));
+  assert(!E.canType({ type: "odd", q: "Odd one out", options: ["A", "B", "C", "D"], answer: 0 }));
+  assert.equal(E.present(q, E.makeRng(1), {}).q.type, "whoami", "normal mode unchanged");
+});
+
+test("hard mode: one try and double points; Mythic is level 6", () => {
+  assert.equal(E.attemptsAllowed({ type: "mcq" }, true, true), 1);
+  assert.equal(E.attemptsAllowed({ type: "mcq" }, true, false), 2);
+  assert.equal(E.points(6, 1, true), 120); assert.equal(E.points(6, 1, false), 60);
+  assert.equal(E.MAX_LEVEL, 6); assert.equal(E.levelName(6), "Mythic");
+  const qs = bank().map(q => q.level === 5 ? Object.assign({}, q, { level: 6 }) : q);
+  const s = E.createSession(qs, cfg({ level: 5, length: 0, hard: true }), { rng: E.makeRng(3) });
+  for (let i = 0; i < 3; i++) { E.nextQuestion(s); E.recordAnswer(s, { correct: true, tries: 1 }); }
+  assert.equal(s.level, 6, "climbs to Mythic");
+  assert.equal(E.nextQuestion(s).q.level, 6);
 });
 
 console.log(passed + " engine tests passed" + (process.exitCode ? " (some FAILED)" : ""));

@@ -13,7 +13,7 @@
     facts: true, second: true, levelDown: false, auto: false, timer: 0,
     sound: true, confetti: true, haptics: true
   };
-  var DEFAULT_SETUP = { series: ["kotlc", "pjo", "hoo"], types: "all", mode: "adaptive", level: 3, length: 20 };
+  var DEFAULT_SETUP = { series: ["kotlc", "pjo", "hoo"], types: "all", mode: "adaptive", level: 3, length: 20, hard: false };
   function load(key, def) {
     try { var v = JSON.parse(localStorage.getItem(key)); return v && typeof v === "object" ? Object.assign({}, def, v) : Object.assign({}, def); }
     catch (e) { return Object.assign({}, def); }
@@ -38,13 +38,15 @@
   setup.series = setup.series.filter(function (s) { return E.SERIES[s]; });
   if (setup.types !== "all" && !(Array.isArray(setup.types) && setup.types.every(function (t) { return E.TYPES[t]; }))) setup.types = "all";
   if (["adaptive", "fixed", "mixed"].indexOf(setup.mode) === -1) setup.mode = "adaptive";
-  if (!(setup.level >= 1 && setup.level <= 5)) setup.level = 3;
-  if (!(setup.climb >= 1 && setup.climb <= 5)) setup.climb = 3;
+  if (!(setup.level >= 1 && setup.level <= E.MAX_LEVEL)) setup.level = 3;
+  if (!(setup.climb >= 1 && setup.climb <= E.MAX_LEVEL)) setup.climb = 3;
+  setup.hard = setup.hard === true;
   if ([0, 10, 20, 30].indexOf(setup.length) === -1) setup.length = 20;
   var progress = load("lq.progress", {
     seen: {}, answered: 0, correct: 0, firstTry: 0, bestStreak: 0, quizzes: 0, bestScore: 0,
     bySeries: {}, badges: {}, flags: [], dayStreak: 0, lastDay: "", maxLevel: 0
   });
+  ["typedStreak", "mythicStreak", "mythicFirst", "hardFirst"].forEach(function (k) { if (typeof progress[k] !== "number") progress[k] = 0; });
   function saveProgress() { save("lq.progress", progress); }
 
   /* ---------- Theme ---------- */
@@ -186,28 +188,41 @@
 
   /* ---------- Badges ---------- */
   var BADGES = [
-    { id: "first", name: "First Quest", desc: "Finish a quiz" },
-    { id: "hat", name: "Hat Trick", desc: "3 right in a row, first try" },
-    { id: "fire", name: "On Fire", desc: "10 in a row, first try" },
-    { id: "unstop", name: "Unstoppable", desc: "25 in a row, first try" },
-    { id: "expert", name: "Expert Reader", desc: "Reach Expert level" },
-    { id: "legend", name: "Living Legend", desc: "Reach Legend level" },
-    { id: "perfect", name: "Flawless", desc: "Finish a 10+ quiz with every answer right first try" },
-    { id: "triple", name: "Triple Threat", desc: "Get questions right from all 3 series in one quiz" },
-    { id: "kotlc50", name: "Foxfire Prodigy", desc: "50 KOTLC answers right" },
-    { id: "pjo50", name: "Camp Half-Blood Hero", desc: "50 PJO answers right" },
-    { id: "hoo50", name: "Argo II Crew", desc: "50 HOO answers right" },
-    { id: "kotlc250", name: "Keeper of Lore", desc: "250 KOTLC answers right" },
-    { id: "pjo250", name: "Son of the Sea God", desc: "250 PJO answers right" },
-    { id: "hoo250", name: "Praetor", desc: "250 HOO answers right" },
-    { id: "c100", name: "Bookworm", desc: "100 answers right" },
-    { id: "c500", name: "Library Guardian", desc: "500 answers right" },
-    { id: "c1000", name: "Lore Master", desc: "1,000 answers right" },
-    { id: "day3", name: "Habit Forming", desc: "Play 3 days in a row" },
-    { id: "day7", name: "Week of Quests", desc: "Play 7 days in a row" },
-    { id: "score500", name: "High Scorer", desc: "Score 500+ in one quiz" },
+    { id: "q20", name: "First Quest", desc: "Finish a 20-question quiz" },
+    { id: "st10", name: "Warming Up", desc: "10 in a row, first try" },
+    { id: "st25", name: "On Fire", desc: "25 in a row, first try" },
+    { id: "st50", name: "Unstoppable", desc: "50 in a row, first try" },
+    { id: "st100", name: "Godlike", desc: "100 in a row, first try" },
+    { id: "lv5", name: "Living Legend", desc: "Climb to Legend level" },
+    { id: "lv6", name: "Mythic", desc: "Climb to Mythic level" },
+    { id: "my10", name: "Myth Maker", desc: "10 Mythic questions in a row, first try" },
+    { id: "my100", name: "Mythic Mind", desc: "100 Mythic questions right, first try" },
+    { id: "hard20", name: "No Safety Net", desc: "Hard mode: 18 of 20 right, first try" },
+    { id: "hard30", name: "Iron Will", desc: "Hard mode: all 30 right, first try" },
+    { id: "typed25", name: "Spelling Bee Champ", desc: "25 typed answers right in a row" },
+    { id: "flaw20", name: "Flawless", desc: "20+ quiz at Expert or harder, all first try" },
+    { id: "flaw30", name: "Untouchable", desc: "30-question quiz at Legend or Mythic, all first try" },
+    { id: "speed20", name: "Lightning Reflexes", desc: "20-question quiz, all first try, each under 8 seconds" },
+    { id: "tri10", name: "Triple Threat", desc: "10 first-try answers from each series in one quiz" },
+    { id: "types7", name: "Jack of All Trades", desc: "First-try right on all 7 question types in one quiz" },
+    { id: "k250", name: "Foxfire Prodigy", desc: "250 KOTLC answers right, first try" },
+    { id: "p250", name: "Camp Half-Blood Hero", desc: "250 PJO answers right, first try" },
+    { id: "h250", name: "Argo II Crew", desc: "250 HOO answers right, first try" },
+    { id: "k1000", name: "Keeper of Lore", desc: "1,000 KOTLC answers right, first try" },
+    { id: "p1000", name: "Son of the Sea God", desc: "1,000 PJO answers right, first try" },
+    { id: "h1000", name: "Praetor", desc: "1,000 HOO answers right, first try" },
+    { id: "f500", name: "Bookworm", desc: "500 answers right, first try" },
+    { id: "f2000", name: "Library Guardian", desc: "2,000 answers right, first try" },
+    { id: "f5000", name: "Lore Master", desc: "5,000 answers right, first try" },
+    { id: "seen50", name: "Completionist", desc: "See half of all questions" },
+    { id: "d5", name: "Habit Forming", desc: "Play 5 days in a row" },
+    { id: "d14", name: "Two Weeks of Quests", desc: "Play 14 days in a row" },
+    { id: "d30", name: "Month of Myths", desc: "Play 30 days in a row" },
+    { id: "sc3000", name: "High Scorer", desc: "Score 3,000+ in one quiz" },
     { id: "eagle", name: "Eagle Eye", desc: "Report a question that looks wrong" }
   ];
+  var BADGE_IDS = {}; BADGES.forEach(function (b) { BADGE_IDS[b.id] = 1; });
+  function badgeTotal() { return Object.keys(progress.badges).filter(function (k) { return BADGE_IDS[k]; }).length; }
   function award(id, list) {
     if (progress.badges[id]) return;
     progress.badges[id] = today();
@@ -235,7 +250,7 @@
     if (progress.answered) qs.push('<span class="pill">' + icon("i-check") + progress.correct.toLocaleString() + " right</span>");
     if (progress.bestStreak) qs.push('<span class="pill">' + icon("i-flame") + "Best streak " + progress.bestStreak + "</span>");
     if (progress.dayStreak > 1 && progress.lastDay && dayDiff(progress.lastDay, today()) <= 1) qs.push('<span class="pill">' + icon("i-spark") + progress.dayStreak + " days in a row</span>");
-    var nb = Object.keys(progress.badges).length;
+    var nb = badgeTotal();
     if (nb) qs.push('<span class="pill">' + icon("i-trophy") + nb + " badges</span>");
     $("quickStats").innerHTML = qs.join("");
 
@@ -260,17 +275,18 @@
     var mode = MODES.filter(function (m) { return m.id === setup.mode; })[0] || MODES[0];
     $("modeHint").textContent = mode.hint;
     $("levelPick").hidden = setup.mode === "mixed";
-    $("levelPick").innerHTML = [1, 2, 3, 4, 5].map(function (l) {
+    $("levelPick").innerHTML = [1, 2, 3, 4, 5, 6].map(function (l) {
       var cur = setup.mode === "adaptive" ? setup.climb : setup.level;
       return '<button type="button" class="chip" data-level="' + l + '" aria-pressed="' + (cur === l) + '">' + (setup.mode === "adaptive" ? "Start: " : "") + E.levelName(l) + "</button>";
     }).join("");
     $("lengthPick").innerHTML = LENGTHS.map(function (o) {
       return '<button type="button" data-len="' + o.v + '" aria-pressed="' + (setup.length === o.v) + '">' + o.l + "</button>";
     }).join("");
+    $("hardPick").innerHTML = '<button type="button" class="chip" id="hardBtn" aria-pressed="' + setup.hard + '">Hard mode ' + (setup.hard ? "on" : "off") + "</button>";
     updatePoolNote();
   }
   function currentConfig() {
-    return { series: setup.series.slice(), types: setup.types === "all" ? "all" : setup.types.slice(), mode: setup.mode, level: setup.mode === "adaptive" ? setup.climb : setup.level, length: setup.length, levelDown: settings.levelDown };
+    return { series: setup.series.slice(), types: setup.types === "all" ? "all" : setup.types.slice(), mode: setup.mode, level: setup.mode === "adaptive" ? setup.climb : setup.level, length: setup.length, levelDown: settings.levelDown, hard: setup.hard };
   }
   function updatePoolNote() {
     var cfg = currentConfig();
@@ -312,6 +328,10 @@
     $("levelPick").addEventListener("click", function (e) {
       var b = e.target.closest("[data-level]"); if (!b) return;
       if (setup.mode === "adaptive") setup.climb = +b.dataset.level; else setup.level = +b.dataset.level; sfx.tap(); save("lq.setup", setup); renderHome();
+    });
+    $("hardPick").addEventListener("click", function (e) {
+      if (!e.target.closest("#hardBtn")) return;
+      setup.hard = !setup.hard; sfx.tap(); save("lq.setup", setup); renderHome();
     });
     $("lengthPick").addEventListener("click", function (e) {
       var b = e.target.closest("[data-len]"); if (!b) return;
@@ -363,20 +383,20 @@
     var p = E.nextQuestion(S);
     if (!p) { finish(); return; }
     var q = p.q;
-    turn = { p: p, tries: 0, max: E.attemptsAllowed(q, settings.second), done: false, given: [] };
+    turn = { p: p, tries: 0, max: E.attemptsAllowed(q, settings.second, S.config.hard), done: false, given: [], start: Date.now() };
     renderHud();
     setProgressBar(S.asked - 1);
 
     var tag = $("qSeries");
     tag.textContent = E.SERIES[q.series].short; tag.style.setProperty("--sc", seriesColor(q.series));
-    $("qType").textContent = E.TYPES[q.type] + " \u00b7 " + E.levelName(q.level);
+    $("qType").textContent = (q.origType ? E.TYPES[q.origType] + ", typed" : E.TYPES[q.type]) + " \u00b7 " + E.levelName(q.level) + (S.config.hard ? " \u00b7 Hard mode" : "");
 
     var clues = $("qClues");
-    if (q.type === "whoami" && q.clues && q.clues.length) {
+    if ((q.origType || q.type) === "whoami" && q.clues && q.clues.length) {
       clues.innerHTML = q.clues.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join(""); clues.hidden = false;
     } else clues.hidden = true;
     var qt = $("qQuote");
-    if (q.type === "quote" && q.quote) { qt.textContent = "\u201c" + q.quote + "\u201d"; qt.hidden = false; } else qt.hidden = true;
+    if ((q.origType || q.type) === "quote" && q.quote) { qt.textContent = "\u201c" + q.quote + "\u201d"; qt.hidden = false; } else qt.hidden = true;
     $("qText").textContent = q.type === "tf" && !/^true or false/i.test(q.q) ? "True or false: " + q.q : q.q;
 
     var opts = $("qOptions"), typed = $("qTyped"), input = $("typedInput");
@@ -451,7 +471,11 @@
     var input = $("typedInput"); input.disabled = true;
     $("qTyped").querySelector('button[type="submit"]').disabled = true; $("revealBtn").disabled = true;
     var tries = Math.max(1, turn.tries);
-    var ev = E.recordAnswer(S, { correct: correct, tries: tries, given: turn.given.join(" / ") });
+    var ev = E.recordAnswer(S, { correct: correct, tries: tries, given: turn.given.join(" / "), ms: Date.now() - turn.start });
+    var ft = correct && tries === 1;
+    if (q.type === "type") progress.typedStreak = ft ? progress.typedStreak + 1 : 0;
+    if (q.level >= 6) { progress.mythicStreak = ft ? progress.mythicStreak + 1 : 0; if (ft) progress.mythicFirst++; }
+    if (ft && S.config.hard) progress.hardFirst++;
 
     progress.seen[q.id] = 1;
     progress.answered++;
@@ -612,26 +636,35 @@
   }
 
   function checkBadges(end, sm) {
-    var L = newBadges;
-    if (S.bestStreak >= 3) award("hat", L);
-    if (S.bestStreak >= 10) award("fire", L);
-    if (S.bestStreak >= 25) award("unstop", L);
-    if (S.maxLevel >= 4) award("expert", L);
-    if (S.maxLevel >= 5) award("legend", L);
+    var L = newBadges, H = S.history, hard = !!S.config.hard;
+    [[10, "st10"], [25, "st25"], [50, "st50"], [100, "st100"]].forEach(function (r) { if (S.bestStreak >= r[0]) award(r[1], L); });
+    if (S.config.mode === "adaptive" && S.maxLevel >= 5 && S.config.level < 5) award("lv5", L);
+    if (S.config.mode === "adaptive" && S.maxLevel >= 6 && S.config.level < 6) award("lv6", L);
+    if (progress.mythicStreak >= 10) award("my10", L);
+    if (progress.mythicFirst >= 100) award("my100", L);
+    if (progress.typedStreak >= 25) award("typed25", L);
     var bs = progress.bySeries;
-    [["kotlc", 50, "kotlc50"], ["pjo", 50, "pjo50"], ["hoo", 50, "hoo50"], ["kotlc", 250, "kotlc250"], ["pjo", 250, "pjo250"], ["hoo", 250, "hoo250"]].forEach(function (r) {
-      if (bs[r[0]] && bs[r[0]].correct >= r[1]) award(r[2], L);
+    [["kotlc", 250, "k250"], ["pjo", 250, "p250"], ["hoo", 250, "h250"], ["kotlc", 1000, "k1000"], ["pjo", 1000, "p1000"], ["hoo", 1000, "h1000"]].forEach(function (r) {
+      if (bs[r[0]] && bs[r[0]].firstTry >= r[1]) award(r[2], L);
     });
-    if (progress.correct >= 100) award("c100", L);
-    if (progress.correct >= 500) award("c500", L);
-    if (progress.correct >= 1000) award("c1000", L);
+    [[500, "f500"], [2000, "f2000"], [5000, "f5000"]].forEach(function (r) { if (progress.firstTry >= r[0]) award(r[1], L); });
+    if (Object.keys(progress.seen).length * 2 >= ALL.length) award("seen50", L);
     if (end && sm) {
-      award("first", L);
-      if (sm.asked >= 10 && sm.firstTry === sm.asked) award("perfect", L);
-      if (["kotlc", "pjo", "hoo"].every(function (s) { return sm.bySeries[s] && sm.bySeries[s].correct > 0; })) award("triple", L);
-      if (sm.score >= 500) award("score500", L);
-      if (progress.dayStreak >= 3) award("day3", L);
-      if (progress.dayStreak >= 7) award("day7", L);
+      var all1 = sm.asked > 0 && sm.firstTry === sm.asked;
+      var minLv = H.reduce(function (m, h) { return Math.min(m, h.level); }, 9);
+      if (sm.asked >= 20) award("q20", L);
+      if (hard && sm.asked >= 20 && sm.firstTry >= Math.ceil(sm.asked * 0.9)) award("hard20", L);
+      if (hard && sm.asked >= 30 && all1) award("hard30", L);
+      if (sm.asked >= 20 && all1 && minLv >= 4) award("flaw20", L);
+      if (sm.asked >= 30 && all1 && minLv >= 5) award("flaw30", L);
+      if (sm.asked >= 20 && all1 && H.every(function (h) { return h.ms > 0 && h.ms < 8000; })) award("speed20", L);
+      if (["kotlc", "pjo", "hoo"].every(function (s) { return sm.bySeries[s] && sm.bySeries[s].firstTry >= 10; })) award("tri10", L);
+      var ty = {}; H.forEach(function (h) { if (h.correct && h.tries === 1) ty[h.type] = 1; });
+      if (Object.keys(E.TYPES).every(function (t) { return ty[t]; })) award("types7", L);
+      if (sm.score >= 3000) award("sc3000", L);
+      if (progress.dayStreak >= 5) award("d5", L);
+      if (progress.dayStreak >= 14) award("d14", L);
+      if (progress.dayStreak >= 30) award("d30", L);
     }
   }
 
@@ -648,7 +681,7 @@
       var b = p.bySeries[id] || { answered: 0, correct: 0 }, w = b.answered ? Math.round(100 * b.correct / b.answered) : 0;
       return '<div class="bar-row" style="--sc:' + seriesColor(id) + '"><span>' + E.SERIES[id].short + '</span><div class="bar"><i style="width:' + w + '%"></i></div><span>' + (b.answered ? w + "%" : "-") + "</span></div>";
     }).join("") + "</div>";
-    $("badgeCount").textContent = Object.keys(p.badges).length + " of " + BADGES.length;
+    $("badgeCount").textContent = badgeTotal() + " of " + BADGES.length;
     $("badgeGrid").innerHTML = BADGES.map(function (b) {
       var has = !!p.badges[b.id];
       return '<div class="badge ' + (has ? "" : "locked") + '"><div class="b-ico">' + (has ? icon("i-spark") : icon("i-lock")) + "</div><b>" + esc(b.name) + "</b><span>" + esc(b.desc) + "</span></div>";
@@ -682,6 +715,17 @@
       Object.keys(E.SERIES).map(function (s) { return E.SERIES[s].short + " " + (counts[s] || 0).toLocaleString(); }).join(", ") + ")" +
       (window.LQ_BANK_VERSION ? ", updated " + window.LQ_BANK_VERSION : "");
   }
+  /* Send text through the phone's share sheet (WhatsApp, Messages, email); else copy it. */
+  function sendText(text, done) {
+    var copied = function () { toast("Copied! Paste it in a message."); if (done) done(); };
+    var fallback = function () { window.prompt("Copy this:", text); if (done) done(); };
+    var copy = function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(copied, fallback);
+      else fallback();
+    };
+    if (navigator.share) navigator.share({ title: "Lore Quest", text: text }).then(function () { if (done) done(); }, function (e) { if (!e || e.name !== "AbortError") copy(); });
+    else copy();
+  }
   function flagsText() {
     return "Lore Quest question reports\n\n" + (progress.flags || []).map(function (x) {
       return "[" + x.id + "] " + x.q + "\n  Problem: " + x.reason + (x.note ? " (" + x.note + ")" : "") + "\n  Answer shown: " + x.answer;
@@ -691,7 +735,7 @@
     var f = progress.flags || [];
     $("flagList").innerHTML = f.length ? '<p class="small"><b>' + f.length + " reported question" + (f.length > 1 ? "s" : "") + "</b></p>" +
       f.slice(-5).map(function (x) { return '<div class="flag-item">' + esc(x.q) + '<br><span class="muted">' + esc(x.reason) + (x.note ? ": " + esc(x.note) : "") + "</span></div>"; }).join("") +
-      '<div class="row-btns left"><button class="btn small" type="button" id="copyFlags">Copy reports to send</button></div>' : "";
+      '<div class="row-btns left"><button class="btn small" type="button" id="copyFlags">Send reports</button></div>' : "";
   }
   function bindSettings() {
     var dlg = $("settings");
@@ -716,10 +760,14 @@
     $("setTimer").addEventListener("change", function (e) { set("timer", +e.target.value); if (turn && turn.pausedAt != null && !+settings.timer) turn.pausedAt = null; });
     $("flagList").addEventListener("click", function (e) {
       if (!e.target.closest("#copyFlags")) return;
-      var text = flagsText();
-      var fallback = function () { window.prompt("Copy this:", text); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast("Copied! Paste it in a message."); }, fallback);
-      else fallback();
+      sendText(flagsText());
+    });
+    $("sendFb").addEventListener("click", function () {
+      var note = $("fbNote").value.trim();
+      if (!note) { $("fbNote").focus(); return; }
+      var who = playerName() ? " from " + playerName() : "";
+      var text = "Lore Quest feedback" + who + " (" + today() + ")\n\n" + note + ((progress.flags || []).length ? "\n\n" + flagsText() : "");
+      sendText(text, function () { $("fbNote").value = ""; });
     });
     $("resetSeen").addEventListener("click", function () { progress.seen = {}; saveProgress(); toast("Done. Every question counts as new again."); });
     $("resetAll").addEventListener("click", function () {

@@ -8,9 +8,10 @@
     { n: 2, name: "Medium" },
     { n: 3, name: "Hard" },
     { n: 4, name: "Expert" },
-    { n: 5, name: "Legend" }
+    { n: 5, name: "Legend" },
+    { n: 6, name: "Mythic" }
   ];
-  var MAX_LEVEL = 5;
+  var MAX_LEVEL = 6;
   var LEVEL_UP_EVERY = 3;
 
   var SERIES = {
@@ -192,8 +193,36 @@
     return cand[Math.floor(rng() * cand.length)];
   }
 
+  /* Hard mode: questions whose answer is a short name become type-the-answer (nothing to pick from). */
+  var TITLES = /^(lady|lord|sir|dame|king|queen|prince|princess|councillor|magnate|captain|coach|master|mistress|uncle|aunt|grandma|grandpa)\s+/i;
+  var NEEDS_OPTIONS = /which of these|of the following|\bnot\b|\bnone\b|\bboth\b|all of|which one|odd one|belong/i;
+  function canType(q) {
+    if (["mcq", "whoami", "quote"].indexOf(q.type) === -1 || !q.options) return false;
+    var a = String(q.options[q.answer] || "");
+    if (!a || a.length > 26 || a.split(/\s+/).length > 3) return false;
+    if (/^(true|false|yes|no)$/i.test(a) || NEEDS_OPTIONS.test(q.q)) return false;
+    var w = a.split(/\s+/);
+    /* names, places and single words only: lowercase phrases are too hard to type word-for-word */
+    return w.length === 1 || w.every(function (x) { return /^[A-Z0-9]/.test(x) || /^(of|the|and|de|di|da|von|van)$/.test(x); });
+  }
+  function acceptFor(a) {
+    var out = [a], stripped = a.replace(TITLES, "");
+    if (stripped !== a) out.push(stripped);
+    var words = stripped.split(/\s+/);
+    if (words.length >= 2 && /^[A-Z]/.test(words[0]) && words[0].length >= 3 && !/^(the|of|and)$/i.test(words[0])) out.push(words[0]);
+    return out;
+  }
+  function toTyped(q) {
+    var t = {};
+    Object.keys(q).forEach(function (k) { t[k] = q[k]; });
+    t.origType = q.type; t.type = "type"; t.accept = acceptFor(String(q.options[q.answer]));
+    delete t.options; delete t.answer;
+    return t;
+  }
+
   /* Prepare a question for display: shuffle options (except True/False, and books stay in reading order). */
-  function present(q, rng) {
+  function present(q, rng, opts) {
+    if (opts && opts.hard && canType(q)) q = toTyped(q);
     var p = { q: q, options: null, correct: -1 };
     if (q.type === "type") return p;
     var idx = q.options.map(function (_, i) { return i; });
@@ -221,17 +250,17 @@
     session.asked++;
     session.lastSeries.push(q.series);
     if (session.lastSeries.length > 5) session.lastSeries.shift();
-    session.current = present(q, session.rng);
+    session.current = present(q, session.rng, { hard: !!session.config.hard });
     return session.current;
   }
 
-  function attemptsAllowed(q, secondChance) {
-    if (q.type === "tf") return 1;
+  function attemptsAllowed(q, secondChance, hard) {
+    if (q.type === "tf" || hard) return 1;
     return secondChance === false ? 1 : 2;
   }
 
-  function points(level, tries) {
-    if (tries === 1) return level * 10;
+  function points(level, tries, hard) {
+    if (tries === 1) return level * (hard ? 20 : 10);
     if (tries === 2) return level * 5;
     return 0;
   }
@@ -242,7 +271,7 @@
     var ev = { levelUp: false, levelDown: false, points: 0, newBest: false, streak: 0 };
     var correct = !!outcome.correct;
     var firstTry = correct && outcome.tries === 1;
-    ev.points = correct ? points(q.level, outcome.tries) : 0;
+    ev.points = correct ? points(q.level, outcome.tries, session.config.hard) : 0;
     session.score += ev.points;
 
     if (firstTry) session.firstTry++;
@@ -285,7 +314,7 @@
     }
 
     session.history.push({
-      id: q.id, series: q.series, type: q.type, level: q.level,
+      id: q.id, series: q.series, type: q.origType || q.type, typed: q.type === "type", level: q.level, ms: outcome.ms || 0,
       correct: correct, tries: outcome.tries, given: outcome.given || null
     });
     return ev;
@@ -319,7 +348,7 @@
     makeRng: makeRng, shuffle: shuffle, normalize: normalize, levenshtein: levenshtein, checkTyped: checkTyped,
     levelName: levelName, filterPool: filterPool, createSession: createSession, remaining: remaining,
     isOver: isOver, pickQuestion: pickQuestion, present: present, nextQuestion: nextQuestion,
-    attemptsAllowed: attemptsAllowed, points: points, recordAnswer: recordAnswer, summary: summary
+    attemptsAllowed: attemptsAllowed, canType: canType, toTyped: toTyped, acceptFor: acceptFor, points: points, recordAnswer: recordAnswer, summary: summary
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.LQEngine = api;

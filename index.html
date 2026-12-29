@@ -59,6 +59,8 @@
           <div class="seg" id="modePick" role="group" aria-label="Difficulty mode"></div>
           <p class="hint" id="modeHint"></p>
           <div class="chips levels" id="levelPick" role="group" aria-label="Level"></div>
+          <div class="chips" id="hardPick"></div>
+          <p class="hint">Hard mode: type the answer instead of picking, one try only, double points.</p>
         </fieldset>
 
         <fieldset class="group">
@@ -219,6 +221,10 @@
       <section class="set-sec">
         <h3>Your data</h3>
         <p class="muted small">Everything stays on this device.</p>
+        <label class="field"><span>Ideas, problems, or questions you want added</span>
+          <textarea id="fbNote" rows="3" maxlength="1000"></textarea>
+        </label>
+        <div class="row-btns left"><button class="btn small" type="button" id="sendFb">Send feedback</button></div>
         <div class="flag-list" id="flagList"></div>
         <div class="row-btns left">
           <button class="btn small" type="button" id="resetSeen">Show already-seen questions again</button>
